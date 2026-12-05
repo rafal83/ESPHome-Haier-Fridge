@@ -1,0 +1,140 @@
+# Shared CN3 logic. Include from a board profile; configure esp32 below.
+substitutions:
+  name: haier-cn3
+  friendly_name: "Haier Fridge"
+  cn3_d_tx_pin: GPIO4
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.11.0
+
+esp32:
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [haier_cn3]
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+  reboot_timeout: 0s
+
+logger:
+  baud_rate: 0
+  level: WARN
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+  reboot_timeout: 0s
+  actions:
+    - action: capture_marker
+      variables:
+        label: string
+      then:
+        - lambda: id(cn3).mark(label);
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+haier_cn3:
+  id: cn3
+  d_tx_pin: ${cn3_d_tx_pin}
+  state_channel: 0  # D-TX is sufficient; D-RX is optional.
+  stale_timeout: 10s
+  port: 6638
+  fridge_setpoint:
+    name: "Consigne refrigerateur"
+  freezer_setpoint:
+    name: "Consigne congelateur"
+  upper_doors:
+    name: "Portes superieures"
+  auto_set:
+    name: "Auto Set"
+  receiving:
+    name: "Reception CN3"
+  last_d_tx:
+    name: "D-TX derniere trame HEX"
+
+# Raw edges preserve unknown lengths, glitches and undecodable pulse sequences.
+# Stop this switch to freeze the bounded raw history; HA decoding continues.
+switch:
+  - platform: template
+    name: "Capture impulsions brutes CN3"
+    entity_category: config
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - lambda: id(cn3).set_capture_edges(true);
+    turn_off_action:
+      - lambda: id(cn3).set_capture_edges(false);
+
+text:
+  - platform: template
+    name: "Marqueur capture CN3"
+    entity_category: config
+    optimistic: true
+    mode: text
+    min_length: 1
+    max_length: 64
+    set_action:
+      - lambda: id(cn3).mark(x);
+
+sensor:
+  - platform: template
+    name: "CN3 memoire interne libre"
+    entity_category: diagnostic
+    unit_of_measurement: B
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(cn3).stat(0, 12);
+  - platform: template
+    name: "CN3 pertes capture brute"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(cn3).stat(0, 9) + id(cn3).stat(0, 10);
+  - platform: template
+    name: "D-TX trames valides"
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(cn3).stat(0, 0);
+  - platform: template
+    name: "D-TX erreurs timing"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(cn3).stat(0, 1) + id(cn3).stat(0, 4);
+  - platform: template
+    name: "CN3 erreurs checksum"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: 'return id(cn3).stat(0, 2) + (id(cn3).channel_enabled(1) ? id(cn3).stat(1, 2) : 0.0);'
+  - platform: template
+    name: "CN3 fronts perdus"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: 'return id(cn3).stat(0, 3) + (id(cn3).channel_enabled(1) ? id(cn3).stat(1, 3) : 0.0);'
+  - platform: template
+    name: "CN3 pertes file de trames"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(cn3).stat(0, 7);
+  - platform: template
+    name: "CN3 historique non conserve"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(cn3).stat(0, 8);

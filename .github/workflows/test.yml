@@ -1,0 +1,39 @@
+name: Tests and ESPHome builds
+on: [push, pull_request]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install '.[serial]' pytest esphome==2026.11.2
+      - run: python -m pytest -q
+      - run: mkdir -p .local/work && g++ -std=c++17 -Wall -Wextra -Werror -I. tests/test_protocol.cpp -o .local/work/parser_tests && .local/work/parser_tests
+  firmware:
+    needs: tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - examples/esp32.yaml
+          - examples/esp32-c3.yaml
+          - examples/esp32-c6.yaml
+          - examples/esp32-s2.yaml
+          - examples/esp32-s3.yaml
+          - analysis/examples/diagnostic-cn9.yaml
+          - analysis/examples/diagnostic-cn9-s3.yaml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install esphome==2026.11.2
+      - run: python scripts/prepare_example.py --diagnostics
+      - run: esphome compile ${{ matrix.config }}
+      - if: matrix.config == 'analysis/examples/diagnostic-cn9.yaml'
+        run: python analysis/scripts/check-experimental-compile.py analysis/examples/.esphome/build/haier-cn9-diag/build/compile_commands.json
+      - if: matrix.config == 'analysis/examples/diagnostic-cn9-s3.yaml'
+        run: python analysis/scripts/check-experimental-compile.py analysis/examples/.esphome/build/haier-cn9-s3/build/compile_commands.json

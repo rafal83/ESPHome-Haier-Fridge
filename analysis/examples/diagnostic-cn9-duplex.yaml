@@ -1,0 +1,13 @@
+# Observe BOTH CN9 wires plus one witness, with the original Wi-Fi module if
+# available. Direction is not inferred solely from board TX/RX silkscreen.
+packages:
+  cn9: !include diagnostic-cn9.yaml
+
+substitutions:
+  name: haier-cn9-duplex
+  friendly_name: "Haier CN9 Duplex Capture"
+
+haier_diag:
+  tap_a: "CN9.W-TX"
+  tap_b: "CN9.W-RX"
+  tap_c: "CN3.D-TX"

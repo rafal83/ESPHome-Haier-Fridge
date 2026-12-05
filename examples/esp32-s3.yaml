@@ -1,0 +1,16 @@
+# D-TX only, after non-inverting 3.3V adaptation. Original display stays connected.
+# Change board, flash_size and the input to match the actual module.
+packages:
+  base: !include common.yaml
+substitutions:
+  name: haier-cn3-s3
+  friendly_name: "Haier Fridge ESP32-S3"
+  cn3_d_tx_pin: GPIO4
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 4MB
+haier_cn3:
+  buffer_profile: compact
+  # Optional second input (select a free pin on your board):
+  # d_rx_pin: GPIO5

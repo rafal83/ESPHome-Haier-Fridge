@@ -1,0 +1,336 @@
+substitutions:
+  name: haier-fridge-diag
+  friendly_name: "Haier Fridge Diagnostic"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.11.0
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: local
+      path: ../../components
+    components: [haier_diag]
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+  reboot_timeout: 0s
+
+logger:
+  baud_rate: 0
+  level: WARN
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+  reboot_timeout: 0s
+  actions:
+    - action: capture_marker
+      variables:
+        label: string
+      then:
+        - lambda: 'id(diag).mark(label);'
+    - action: arm_boot_capture
+      then:
+        - lambda: 'id(diag).arm_boot_capture();'
+    - action: experimental_emulation
+      variables:
+        enabled: bool
+      then:
+        - lambda: 'id(diag).enable_emulation(enabled);'
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+haier_diag:
+  id: diag
+  rx_a: 32
+  rx_b: 33
+  port: 6638
+  gap_us: 5000
+  scan_dwell_ms: 10000
+
+# These are requested manual settings. The status text shows the actual applied
+# settings during scan and after acknowledgement by the RX task. No persistence:
+# reboot always starts both channels at 9600 8N1 normal.
+select:
+  - platform: template
+    name: "UART A Baud"
+    options: &baud_options ["1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200"]
+    initial_option: "9600"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_baud(0, atoi(x.c_str()));'
+  - platform: template
+    name: "UART B Baud"
+    options: *baud_options
+    initial_option: "9600"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_baud(1, atoi(x.c_str()));'
+  - platform: template
+    name: "UART A Data bits"
+    options: &bits_options ["8", "7"]
+    initial_option: "8"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_bits(0, atoi(x.c_str()));'
+  - platform: template
+    name: "UART B Data bits"
+    options: *bits_options
+    initial_option: "8"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_bits(1, atoi(x.c_str()));'
+  - platform: template
+    name: "UART A Parity"
+    options: &parity_options ["None", "Even", "Odd"]
+    initial_option: "None"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_parity(0, x == "Even" ? 1 : x == "Odd" ? 2 : 0);'
+  - platform: template
+    name: "UART B Parity"
+    options: *parity_options
+    initial_option: "None"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_parity(1, x == "Even" ? 1 : x == "Odd" ? 2 : 0);'
+  - platform: template
+    name: "UART A Stop bits"
+    options: &stop_options ["1", "2"]
+    initial_option: "1"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_stop(0, atoi(x.c_str()));'
+  - platform: template
+    name: "UART B Stop bits"
+    options: *stop_options
+    initial_option: "1"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_stop(1, atoi(x.c_str()));'
+  - platform: template
+    name: "UART A RX polarity"
+    options: &polarity_options ["Normal", "Inverted"]
+    initial_option: "Normal"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_inverted(0, x == "Inverted");'
+  - platform: template
+    name: "UART B RX polarity"
+    options: *polarity_options
+    initial_option: "Normal"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_inverted(1, x == "Inverted");'
+
+button:
+  - platform: template
+    name: "Capture Arm startup archive"
+    on_press:
+      - lambda: 'id(diag).arm_boot_capture();'
+  - platform: template
+    name: "UART A Start scan"
+    on_press:
+      - lambda: 'id(diag).scan(0, true);'
+  - platform: template
+    name: "UART A Stop scan"
+    on_press:
+      - lambda: 'id(diag).scan(0, false);'
+  - platform: template
+    name: "UART B Start scan"
+    on_press:
+      - lambda: 'id(diag).scan(1, true);'
+  - platform: template
+    name: "UART B Stop scan"
+    on_press:
+      - lambda: 'id(diag).scan(1, false);'
+  - platform: template
+    name: "Marker Door open"
+    on_press:
+      - lambda: 'id(diag).mark("door_open");'
+  - platform: template
+    name: "Marker Door close"
+    on_press:
+      - lambda: 'id(diag).mark("door_close");'
+  - platform: template
+    name: "Marker Setpoint changed"
+    on_press:
+      - lambda: 'id(diag).mark("setpoint_changed");'
+  - platform: template
+    name: "Marker Super Freeze"
+    on_press:
+      - lambda: 'id(diag).mark("super_freeze_toggled");'
+
+text:
+  - platform: template
+    name: "Capture Marker"
+    mode: text
+    max_length: 100
+    optimistic: true
+    set_action:
+      - lambda: 'id(diag).mark(x);'
+
+# HA states are intentionally capped at 250 characters (HA text states have a
+# length limit). Full frames, HEX/DEC/ASCII and reports are available on the PC.
+text_sensor:
+  - platform: template
+    name: "Capture Startup archive"
+    update_interval: 1s
+    lambda: 'return id(diag).boot_status().substr(0, 250);'
+  - platform: template
+    name: "UART A Protocol hypotheses"
+    update_interval: 1s
+    lambda: 'return id(diag).protocols(0).substr(0, 250);'
+  - platform: template
+    name: "UART B Protocol hypotheses"
+    update_interval: 1s
+    lambda: 'return id(diag).protocols(1).substr(0, 250);'
+  - platform: template
+    name: "UART A HEX"
+    update_interval: 1s
+    lambda: 'return id(diag).last(0, 0).substr(0, 250);'
+  - platform: template
+    name: "UART A DEC"
+    update_interval: 1s
+    lambda: 'return id(diag).last(0, 1).substr(0, 250);'
+  - platform: template
+    name: "UART A ASCII"
+    update_interval: 1s
+    lambda: 'return id(diag).last(0, 2).substr(0, 250);'
+  - platform: template
+    name: "UART A Analysis"
+    update_interval: 1s
+    lambda: 'return id(diag).analysis(0).substr(0, 250);'
+  - platform: template
+    name: "UART A Status"
+    update_interval: 1s
+    lambda: 'return id(diag).status(0).substr(0, 250);'
+  - platform: template
+    name: "UART B HEX"
+    update_interval: 1s
+    lambda: 'return id(diag).last(1, 0).substr(0, 250);'
+  - platform: template
+    name: "UART B DEC"
+    update_interval: 1s
+    lambda: 'return id(diag).last(1, 1).substr(0, 250);'
+  - platform: template
+    name: "UART B ASCII"
+    update_interval: 1s
+    lambda: 'return id(diag).last(1, 2).substr(0, 250);'
+  - platform: template
+    name: "UART B Analysis"
+    update_interval: 1s
+    lambda: 'return id(diag).analysis(1).substr(0, 250);'
+  - platform: template
+    name: "UART B Status"
+    update_interval: 1s
+    lambda: 'return id(diag).status(1).substr(0, 250);'
+
+binary_sensor:
+  - platform: template
+    name: "Capture Ready before fridge power on"
+    lambda: 'return id(diag).capture_ready();'
+  - platform: template
+    name: "Capture Experimental emulation active"
+    lambda: 'return id(diag).emulation_active();'
+
+sensor:
+  - platform: template
+    name: "Capture Internal free heap"
+    unit_of_measurement: B
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: 'return id(diag).stat(0, 8);'
+  - platform: template
+    name: "Capture Largest internal heap block"
+    unit_of_measurement: B
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: 'return id(diag).stat(0, 9);'
+  - platform: template
+    name: "Capture Minimum internal free heap"
+    unit_of_measurement: B
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: 'return id(diag).stat(0, 10);'
+  - platform: template
+    name: "UART A Bytes"
+    update_interval: 1s
+    accuracy_decimals: 0
+    lambda: 'return id(diag).stat(0, 0);'
+  - platform: template
+    name: "UART B Bytes"
+    update_interval: 1s
+    accuracy_decimals: 0
+    lambda: 'return id(diag).stat(1, 0);'
+  - platform: template
+    name: "UART A Errors"
+    update_interval: 1s
+    accuracy_decimals: 0
+    lambda: 'return id(diag).stat(0, 1);'
+  - platform: template
+    name: "UART B Errors"
+    update_interval: 1s
+    accuracy_decimals: 0
+    lambda: 'return id(diag).stat(1, 1);'
+  - platform: template
+    name: "UART A Capture dropped"
+    update_interval: 1s
+    accuracy_decimals: 0
+    lambda: 'return id(diag).stat(0, 2);'
+  - platform: template
+    name: "UART B Capture dropped"
+    update_interval: 1s
+    accuracy_decimals: 0
+    lambda: 'return id(diag).stat(1, 2);'
+  - platform: template
+    name: "Capture History dropped"
+    update_interval: 1s
+    accuracy_decimals: 0
+    lambda: 'return id(diag).stat(0, 4);'
+  - platform: template
+    name: "UART A Overflows"
+    update_interval: 1s
+    accuracy_decimals: 0
+    lambda: 'return id(diag).stat(0, 3);'
+  - platform: template
+    name: "UART B Overflows"
+    update_interval: 1s
+    accuracy_decimals: 0
+    lambda: 'return id(diag).stat(1, 3);'
+  - platform: template
+    name: "UART A Reconfig discarded"
+    update_interval: 1s
+    accuracy_decimals: 0
+    lambda: 'return id(diag).stat(0, 5);'
+  - platform: template
+    name: "UART B Reconfig discarded"
+    update_interval: 1s
+    accuracy_decimals: 0
+    lambda: 'return id(diag).stat(1, 5);'
+  - platform: template
+    name: "Capture Queue high water"
+    update_interval: 1s
+    accuracy_decimals: 0
+    lambda: 'return id(diag).stat(0, 7);'

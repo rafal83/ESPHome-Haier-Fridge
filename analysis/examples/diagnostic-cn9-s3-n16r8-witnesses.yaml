@@ -1,0 +1,6 @@
+# Alternative campaign: one CN9 wire plus CN3 and CN4, as originally flashed.
+packages:
+  base: !include diagnostic-cn9-s3.yaml
+
+esp32:
+  flash_size: 16MB

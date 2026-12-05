@@ -1,0 +1,24 @@
+# Three single-wire observations, not three full-duplex links.
+# All connections require previously qualified isolation and level conversion.
+packages:
+  base: !include diagnostic.yaml
+  uart_c: !include packages/uart-c.yaml
+
+substitutions:
+  name: haier-cn9-diag
+  friendly_name: "Haier CN9 Diagnostic"
+
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_ESP_CONSOLE_NONE: "y"
+      CONFIG_ESP_CONSOLE_UART_DEFAULT: "n"
+
+haier_diag:
+  rx_c: 34
+  tap_a: "CN9.W-TX"
+  tap_b: "CN3.D-TX"
+  tap_c: "CN4.BUS"
+  emulation:
+    enabled: false
+    steps: []

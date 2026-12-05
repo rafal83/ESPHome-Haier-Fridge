@@ -1,0 +1,11 @@
+packages:
+  base: !include diagnostic-cn9-s3.yaml
+
+substitutions:
+  name: haier-cn9-duplex-s3
+  friendly_name: "Haier CN9 Duplex S3"
+
+haier_diag:
+  tap_a: "CN9.W-TX"
+  tap_b: "CN9.W-RX"
+  tap_c: "CN3.D-TX"

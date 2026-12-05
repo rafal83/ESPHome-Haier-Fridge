@@ -1,0 +1,14 @@
+.venv/
+.local/
+.esphome/
+**/.esphome/
+**/__pycache__/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+captures/
+raw/
+photos/
+**/secrets.yaml
+*.zip

@@ -1,0 +1,20 @@
+# Three RX signals, ESP32-S3, USB GPIO19/20 and programming GPIO43/44 kept free.
+packages:
+  base: !include diagnostic-cn9.yaml
+
+substitutions:
+  name: haier-cn9-s3
+  friendly_name: "Haier CN9 S3"
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 4MB
+
+logger:
+  hardware_uart: UART0
+
+haier_diag:
+  rx_a: 4
+  rx_b: 5
+  rx_c: 6

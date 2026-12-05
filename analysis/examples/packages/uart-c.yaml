@@ -1,0 +1,101 @@
+select:
+  - platform: template
+    name: "UART C Baud"
+    options: ["1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200"]
+    initial_option: "9600"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_baud(2, atoi(x.c_str()));'
+  - platform: template
+    name: "UART C Data bits"
+    options: ["8", "7"]
+    initial_option: "8"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_bits(2, atoi(x.c_str()));'
+  - platform: template
+    name: "UART C Parity"
+    options: ["None", "Even", "Odd"]
+    initial_option: "None"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_parity(2, x == "Even" ? 1 : x == "Odd" ? 2 : 0);'
+  - platform: template
+    name: "UART C Stop bits"
+    options: ["1", "2"]
+    initial_option: "1"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_stop(2, atoi(x.c_str()));'
+  - platform: template
+    name: "UART C RX polarity"
+    options: ["Normal", "Inverted"]
+    initial_option: "Normal"
+    optimistic: true
+    entity_category: config
+    set_action:
+      - lambda: 'id(diag).set_inverted(2, x == "Inverted");'
+button:
+  - platform: template
+    name: "UART C Start scan"
+    on_press:
+      - lambda: 'id(diag).scan(2, true);'
+  - platform: template
+    name: "UART C Stop scan"
+    on_press:
+      - lambda: 'id(diag).scan(2, false);'
+text_sensor:
+  - platform: template
+    name: "UART C HEX"
+    update_interval: 1s
+    lambda: 'return id(diag).last(2, 0).substr(0, 250);'
+  - platform: template
+    name: "UART C DEC"
+    update_interval: 1s
+    lambda: 'return id(diag).last(2, 1).substr(0, 250);'
+  - platform: template
+    name: "UART C ASCII"
+    update_interval: 1s
+    lambda: 'return id(diag).last(2, 2).substr(0, 250);'
+  - platform: template
+    name: "UART C Analysis"
+    update_interval: 1s
+    lambda: 'return id(diag).analysis(2).substr(0, 250);'
+  - platform: template
+    name: "UART C Status"
+    update_interval: 1s
+    lambda: 'return id(diag).status(2).substr(0, 250);'
+  - platform: template
+    name: "UART C Protocol hypotheses"
+    update_interval: 1s
+    lambda: 'return id(diag).protocols(2).substr(0, 250);'
+sensor:
+  - platform: template
+    name: "UART C Bytes"
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: 'return id(diag).stat(2, 0);'
+  - platform: template
+    name: "UART C Errors"
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: 'return id(diag).stat(2, 1);'
+  - platform: template
+    name: "UART C Capture dropped"
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: 'return id(diag).stat(2, 2);'
+  - platform: template
+    name: "UART C Overflows"
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: 'return id(diag).stat(2, 3);'
+  - platform: template
+    name: "UART C Reconfig discarded"
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: 'return id(diag).stat(2, 5);'

@@ -1,0 +1,13 @@
+# Verified COM4 unit: ESP32-S3 rev0.1, 16 MB quad flash, 8 MB embedded PSRAM.
+# Capture buffers stay in internal RAM; PSRAM is intentionally not required.
+# Primary investigation: CN9 W-TX / W-RX, with an optional CN3 witness.
+packages:
+  base: !include diagnostic-cn9-duplex-s3.yaml
+
+# Keep the identity of the already-flashed unit when selecting the CN9 profile.
+substitutions:
+  name: haier-cn9-s3
+  friendly_name: "Haier CN9 S3"
+
+esp32:
+  flash_size: 16MB

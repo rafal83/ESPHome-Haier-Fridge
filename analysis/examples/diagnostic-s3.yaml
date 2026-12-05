@@ -1,0 +1,21 @@
+# Generic ESP32-S3 DevKitC-style target. No PSRAM assumption; conservative 4 MB
+# flash layout, usable on larger flashes too. Qualify GPIO input levels first.
+packages:
+  base: !include diagnostic.yaml
+
+substitutions:
+  name: haier-diag-s3
+  friendly_name: "Haier Diagnostic S3"
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 4MB
+
+logger:
+  # baud_rate is 0 in base: no serial driver; do not auto-select USB console.
+  hardware_uart: UART0
+
+haier_diag:
+  rx_a: 4
+  rx_b: 5
